@@ -1,0 +1,25 @@
+llm:
+- api_key: [your-api-key] # LLM API key
+  base_url: https://[your-azure-ai-resource].openai.azure.com/openai/deployments/[your-azure-ai-deployment]/ # LLM base URL, used for VLLM
+  model: [your-azure-ai-deployment] # LLM model
+  provider: azureopenai # LLM provider
+  semaphore: 200 # Semaphore for LLM requests, control the max number of concurrent requests
+env:
+  db:
+    enabled: false # Whether to enable database
+    db_type: sqlite # Database type, currently supported: sqlite (default), postgresql
+  home_dir: [your-home-directory] # Home directory for the agent society files
+map:
+  file_path: [your-data-directory-for-map]/beijing_map.pb # Path to the map file
+agents:
+  citizens:
+  - agent_class: citizen # The class of the agent
+    number: 2 # The number of the agents
+exp:
+  name: test # Experiment name
+  environment:
+    start_tick: 10 # Start time in seconds
+    total_tick: 60 # Total time in seconds
+  workflow:
+  - day: 1 # The day of the workflow step
+    type: run # The type of the workflow step

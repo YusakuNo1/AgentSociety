@@ -8,7 +8,7 @@ from typing import Any, List, Optional, Union, overload
 
 import httpx
 import ray
-from openai import NOT_GIVEN, APIConnectionError, AsyncOpenAI, NotGiven, OpenAIError
+from openai import NOT_GIVEN, APIConnectionError, AsyncAzureOpenAI, AsyncOpenAI, NotGiven, OpenAIError
 from openai.types.chat import (
     ChatCompletionMessageParam,
     ChatCompletionToolChoiceOptionParam,
@@ -44,6 +44,7 @@ class LLMProviderType(str, Enum):
         - `VLLM`: VLLM.
     """
 
+    AzureOpenAI = "azureopenai"
     OpenAI = "openai"
     DeepSeek = "deepseek"
     Qwen = "qwen"
@@ -80,7 +81,11 @@ class LLMConfig(BaseModel):
 
     @model_validator(mode="after")
     def validate_configuration(self):
-        if self.provider != LLMProviderType.VLLM and self.base_url is not None:
+        provider_with_base_url = [
+            LLMProviderType.VLLM,
+            LLMProviderType.AzureOpenAI,
+        ]
+        if self.provider not in provider_with_base_url and self.base_url is not None:
             raise ValueError("base_url is not supported for this provider")
         return self
 
@@ -161,12 +166,30 @@ class LLMActor:
             "output_tokens": 0,
         }
 
+        # if config.provider != LLMProviderType.AzureOpenAI:
+        #     client = AsyncOpenAI(
+        #         api_key=config.api_key,
+        #         timeout=config.timeout,
+        #         base_url=config.base_url,
+        #         http_client=self._http_client,
+        #     )
+        # else:
+        #     client = AsyncAzureOpenAI(
+        #         api_key=config.api_key,
+        #         timeout=config.timeout,
+        #         azure_endpoint=config.base_url,
+        #         http_client=self._http_client,
+        #         api_version="2025-04-01-preview",
+        #     )
+
         client = AsyncOpenAI(
             api_key=config.api_key,
             timeout=config.timeout,
             base_url=config.base_url,
             http_client=self._http_client,
+            default_query={"api-version": "2025-04-01-preview"},
         )
+
         for attempt in range(retries):
             response = None
             try:
@@ -280,7 +303,7 @@ class LLM:
             if base_url is not None:
                 base_url = base_url.rstrip("/")
 
-            if config.provider == LLMProviderType.OpenAI:
+            if config.provider == LLMProviderType.OpenAI or config.provider == LLMProviderType.AzureOpenAI:
                 ...
             elif config.provider == LLMProviderType.DeepSeek:
                 base_url = "https://api.deepseek.com/v1"
